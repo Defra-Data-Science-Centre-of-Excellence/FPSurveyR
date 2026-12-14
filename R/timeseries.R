@@ -377,6 +377,8 @@ fps_create_timeseries_figure <- function(q_table, tmp_fig_dir, fig_levels) {
 #' @param sheet a character vector signifying the sheet name.
 #' @param new_question_update A list of named integers. Used for formatting if a
 #'   question has changed in a year.
+#' @param response_lookup_df Data frame of response types and ordering used. This 
+#'   is usually a derrivative of the look up list used for naming the responses.
 #'
 #' @return A named list of updated time-series data frames, where each data
 #'   frame includes both the time-series data and the latest survey data.
@@ -388,14 +390,44 @@ fps_create_timeseries_figure <- function(q_table, tmp_fig_dir, fig_levels) {
 #'   }
 #'
 #' @export
-fps_update_timeseries_template <- function(table_list, 
-                                           questions, 
-                                           workbook, 
-                                           sheet,
-                                           new_question_update = NULL) {
+fps_update_timeseries_template <- function(
+  table_list, 
+  questions, 
+  workbook, 
+  sheet,
+  new_question_update = NULL,
+  response_lookup_df = NULL) {
+  
+  if (!is.list(table_list)) {
+    cli::cli_abort('`table_list` must be a named list of tables')
+  }
+
+  if (!is.character(questions) || length(questions) == 0) {
+    cli::cli_abort("`questions` must be a non-empty character vector.")
+  }
+  
+  if (!"wbWorkbook" %in% class(workbook)) {
+    cli::cli_abort("`workbook` must be a work book from the `openxlsx2` package")
+  }
+
+  if (!is.character(sheet) || length(sheet) == 0) {
+    cli::cli_abort("`sheet` must be a non-empty character string.")
+  }
+
+  if (!is.data.frame(response_lookup_df)) {
+    cli::cli_abort("`response_lookup_df` must be a data frame")
+  }
+
+  if (any(!names(questions) %in% names(table_list))) {
+    cli::cli_warn("Some questions in `questions` are not in the named `table_list`.")
+  }
+
+   if (!is.null(response_lookup_df) && any(!names(questions) %in% response_lookup_df$question)) {
+    cli::cli_warn("Some questions in `questions` are not in `response_lookup_df`.")
+  }
 
   proportion_style <- workbook$get_cell_style(sheet = 'config_sheet', dims = 'B2')
-  confidence_interval_style <-workbook$get_cell_style(sheet = 'config_sheet', dims = 'B3')
+  confidence_interval_style <- workbook$get_cell_style(sheet = 'config_sheet', dims = 'B3')
   col_heading_style <- workbook$get_cell_style(sheet = 'config_sheet', dims = 'B4')
   text_style <- workbook$get_cell_style(sheet = 'config_sheet', dims = 'B5')
   
@@ -406,6 +438,32 @@ fps_update_timeseries_template <- function(table_list,
     tmp_rownum <- questions[[q]]
     #Set the table of interest
     q_table <- table_list[[q]]
+
+    # Order response options according to the lookup
+    if (!is.null(response_lookup_df)) {
+
+      response_order <- response_lookup_df %>%
+        dplyr::filter(question == q) %>%
+        dplyr::pull(response_names) %>%
+        unique()
+
+      if (length(response_order) > 0) {
+
+        # Include any responses missing from the lookup
+        response_order <- c(
+          response_order,
+          setdiff(unique(q_table$response), response_order)
+        )
+
+        q_table <- q_table %>%
+          dplyr::mutate(
+            response = factor(response, levels = response_order)
+          ) %>%
+          dplyr::arrange(response, year) %>%
+          dplyr::mutate(response = as.character(response))
+
+      }
+    }
 
     #Create the wide table for proportion
     prop_wide_table <- q_table %>%

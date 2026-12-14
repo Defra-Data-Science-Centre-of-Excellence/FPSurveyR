@@ -46,9 +46,17 @@ fps_response_lookup_as_df <- function(.data, ratio = FALSE) {
     unlist() %>%
     as.data.frame(row.names = names(.)) %>%
     dplyr::rename(response_names = 1) %>%
-    dplyr::mutate(tmp_col = rownames(.)) %>%
-    tidyr::separate(tmp_col, c("question", "response"), sep = "\\.") %>%
+    dplyr::mutate(
+      response_names = unname(response_names),
+      tmp_col = rownames(.)
+    ) %>%
+    tidyr::separate(
+      tmp_col,
+      c("question", "response"),
+      sep = "\\."
+    ) %>%
     dplyr::mutate(response = paste0(response, "_", method))
+
   rownames(tmp_response_df) <- 1:nrow(tmp_response_df)
 
   return(tmp_response_df)
