@@ -495,6 +495,12 @@ fps_write_dataset <- function(out_dir = ".",
       overwrite = TRUE
     )
   } else {
+    
+    #removes config sheet
+    if ("config_sheet" %in% wb_get_sheet_names(workbook)) {
+      workbook <- wb_remove_worksheet(workbook, sheet = "config_sheet")
+    }
+
     DefraUtils::write_xlsx2_to_volume(
       data = workbook,
       path = dataset_fp,
