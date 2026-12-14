@@ -402,7 +402,7 @@ fps_update_timeseries_template <- function(
     cli::cli_abort('`table_list` must be a named list of tables')
   }
 
-  if (!is.character(questions) || length(questions) == 0) {
+  if (!is.list(questions) || length(questions) == 0) {
     cli::cli_abort("`questions` must be a non-empty character vector.")
   }
   
@@ -414,7 +414,7 @@ fps_update_timeseries_template <- function(
     cli::cli_abort("`sheet` must be a non-empty character string.")
   }
 
-  if (!is.data.frame(response_lookup_df)) {
+  if (!is.data.frame(response_lookup_df) && !is.null(response_lookup_df)) {
     cli::cli_abort("`response_lookup_df` must be a data frame")
   }
 
